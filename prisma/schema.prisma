@@ -1,0 +1,254 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+  COURIER
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PREPARING
+  READY_FOR_PICKUP
+  PICKED_UP
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum OrderRequestCategory {
+  RESTAURANT
+  PHARMACY
+  SUPERMARKET
+  MARKET
+  DRINKS
+  OTHER
+}
+
+enum SocialProvider {
+  GOOGLE
+  APPLE
+}
+
+enum CourierApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id                 String               @id @default(uuid()) @db.Uuid
+  email              String               @unique
+  passwordHash       String
+  name               String
+  phone              String?
+  authVersion        Int                  @default(0)
+  role               Role                 @default(CUSTOMER)
+  isOnDuty           Boolean              @default(false)
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  addresses          Address[]
+  orders             Order[]
+  courierDeliveries  Delivery[]           @relation("CourierDeliveries")
+  productCreations   Product[]            @relation("ProductCreatedBy")
+  statusChanges      OrderStatusHistory[]
+  socialAccounts     SocialAccount[]
+  passwordRecoveryChallenges PasswordRecoveryChallenge[]
+  courierApplicationsReviewed CourierApplication[] @relation("CourierApplicationReviewer")
+}
+
+model CourierApplication {
+  id          String                   @id @default(uuid()) @db.Uuid
+  name        String
+  email       String
+  phone       String
+  passwordHash String?
+  status      CourierApplicationStatus @default(PENDING)
+  createdAt   DateTime                 @default(now())
+  reviewedAt  DateTime?
+  reviewedById String?                 @db.Uuid
+  reviewedBy  User?                    @relation("CourierApplicationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([email, status])
+}
+
+model Address {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  label          String
+  recipientName  String
+  phone          String
+  city           String
+  area           String
+  street         String
+  building       String
+  details        String?
+  latitude       Decimal? @db.Decimal(10, 7)
+  longitude      Decimal? @db.Decimal(10, 7)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Category {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String    @unique
+  active    Boolean   @default(true)
+  products  Product[]
+  createdAt DateTime  @default(now())
+}
+
+model Product {
+  id          String      @id @default(uuid()) @db.Uuid
+  categoryId  String      @db.Uuid
+  createdById String?     @db.Uuid
+  name        String
+  description String?
+  sku         String      @unique
+  price       Decimal     @db.Decimal(12, 2)
+  stock       Int         @default(0)
+  active      Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  category    Category    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  createdBy   User?       @relation("ProductCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  orderItems  OrderItem[]
+
+  @@index([categoryId, active])
+  @@index([active, name])
+}
+
+model Order {
+  id              String               @id @default(uuid()) @db.Uuid
+  userId          String               @db.Uuid
+  idempotencyKey  String?
+  status          OrderStatus          @default(PENDING)
+  paymentMethod   PaymentMethod        @default(CASH)
+  paymentStatus   PaymentStatus        @default(PENDING)
+  subtotal        Decimal              @db.Decimal(12, 2)
+  deliveryFee     Decimal              @db.Decimal(12, 2)
+  tax             Decimal              @default(0) @db.Decimal(12, 2)
+  total           Decimal              @db.Decimal(12, 2)
+  currency        String               @default("EGP")
+  recipientName   String
+  phone           String
+  city            String
+  area            String
+  street          String
+  building        String
+  addressDetails  String?
+  notes           String?
+  requestCategory OrderRequestCategory?
+  requestDetails  String?
+  quotedAt        DateTime?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  user            User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items           OrderItem[]
+  history         OrderStatusHistory[]
+  delivery        Delivery?
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model OrderItem {
+  id          String   @id @default(uuid()) @db.Uuid
+  orderId     String   @db.Uuid
+  productId   String   @db.Uuid
+  productName String
+  sku         String
+  quantity    Int
+  unitPrice   Decimal  @db.Decimal(12, 2)
+  lineTotal   Decimal  @db.Decimal(12, 2)
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, productId])
+  @@index([productId])
+}
+
+model OrderStatusHistory {
+  id          String      @id @default(uuid()) @db.Uuid
+  orderId     String      @db.Uuid
+  changedById String?     @db.Uuid
+  fromStatus  OrderStatus?
+  toStatus    OrderStatus
+  note        String?
+  createdAt   DateTime    @default(now())
+  order       Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  changedBy   User?       @relation(fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt])
+}
+
+model Delivery {
+  id          String   @id @default(uuid()) @db.Uuid
+  orderId     String   @unique @db.Uuid
+  courierId   String   @db.Uuid
+  assignedAt  DateTime @default(now())
+  pickedUpAt  DateTime?
+  deliveredAt DateTime?
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  courier     User     @relation("CourierDeliveries", fields: [courierId], references: [id], onDelete: Restrict)
+
+  @@index([courierId, assignedAt])
+}
+
+model SocialAccount {
+  id        String         @id @default(uuid()) @db.Uuid
+  provider  SocialProvider
+  subject   String         @db.VarChar(255)
+  userId    String         @db.Uuid
+  createdAt DateTime       @default(now())
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, subject])
+  @@index([userId])
+}
+
+model SocialAuthChallenge {
+  id        String         @id @default(uuid()) @db.Uuid
+  state     String         @unique @db.VarChar(100)
+  provider  SocialProvider
+  nonce     String         @db.VarChar(100)
+  expiresAt DateTime
+  createdAt DateTime       @default(now())
+
+  @@index([expiresAt])
+}
+
+model PasswordRecoveryChallenge {
+  id        String   @id @default(uuid()) @db.Uuid
+  token     String   @unique @db.VarChar(100)
+  userId    String   @db.Uuid
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+}

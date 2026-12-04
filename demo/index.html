@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#13211e">
+    <meta name="description" content="نسخة تجريبية من تطبيق شبيك لبيك لتوصيل الطلبات">
+    <title>شبيك لبيك — طلبك علينا</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="local-api.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="announcement"><span class="announcement-dot"></span> نوصل طلبك من المطاعم والصيدليات والسوبر ماركت والسوق</div>
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="شبيك لبيك، الصفحة الرئيسية">
+        <span class="brand-mark">ش</span>
+        <span class="brand-copy"><strong>شبيك لبيك</strong><small>طلبك علينا</small></span>
+      </a>
+      <div class="location-pill"><span class="location-icon">⌖</span><span><small>التوصيل إلى</small><strong>العامرية، الإسكندرية</strong></span><span class="chevron">⌄</span></div>
+      <div class="topbar-actions">
+        <button class="auth-button" id="auth-open">دخول / حساب جديد <span>←</span></button>
+        <div class="account-menu" id="account-menu" hidden><span class="account-avatar">ش</span><span><b id="account-name"></b><small id="account-role"></small></span><button id="logout-button">خروج</button></div>
+        <button class="cart-shortcut" id="cart-shortcut" aria-label="الانتقال إلى السلة"><span>▣</span><b>السلة</b><i id="cart-count">0</i></button>
+      </div>
+    </header>
+
+    <main id="top" class="page-wrap">
+      <section id="customer-view" class="view">
+        <section class="hero">
+          <div class="hero-copy">
+            <span class="eyebrow"><span class="sparkle">✳</span> أكلك المفضل على بُعد طلب</span>
+            <h1>محتاج حاجة؟<br><em>شبيك لبيك.</em></h1>
+            <p>من المطاعم والصيدليات والسوبر ماركت والسوق، اطلب اللي تحتاجه ونوصّله لحد بابك.</p>
+            <a href="#menu" class="hero-cta">اكتشف المنيو <span>←</span></a>
+            <div class="hero-proof"><span class="proof-avatars"><i>🏪</i><i>🛵</i><i>🛒</i></span><span><b>من العامرية</b> طلبك من أي مكان لحد باب البيت</span></div>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
+            <div class="hero-food">🍔</div>
+            <span class="floating-tag tag-fast"><b>⚡</b><span>يوصلك في<small>٣٠ دقيقة</small></span></span>
+            <span class="floating-tag tag-rating"><b>★ ٤٫٩</b><small>تقييم العملاء</small></span>
+            <span class="hero-leaf leaf-one">✳</span><span class="hero-leaf leaf-two">✦</span>
+          </div>
+          <div class="hero-index"><b>01</b><span></span> 03</div>
+        </section>
+
+        <section class="benefits" aria-label="مميزات الخدمة">
+          <article><span class="benefit-icon green">◷</span><span><b>سريع لحد عندك</b><small>متوسط التوصيل ٣٠ دقيقة</small></span></article>
+          <article><span class="benefit-icon orange">♨</span><span><b>طازة كل مرة</b><small>جودة تفرّق من أول لقمة</small></span></article>
+          <article><span class="benefit-icon purple">♡</span><span><b>اختيارات على مزاجك</b><small>منيو متنوع طول اليوم</small></span></article>
+        </section>
+
+        <div class="customer-layout">
+          <div class="catalog-column">
+            <section class="menu-section" id="menu">
+              <div class="section-heading">
+                <div><span class="section-kicker">اختار اللي تحتاجه</span><h2>طلبك من أي مكان</h2></div>
+                <label class="search-box"><span>⌕</span><input id="product-search" type="search" placeholder="دوّر على أي حاجة..." autocomplete="off"><kbd>⌘ K</kbd></label>
+              </div>
+              <div id="categories" class="category-list" aria-label="تصنيفات الطعام"></div>
+              <div id="product-grid" class="product-grid"></div>
+              <div id="empty-products" class="empty-state" hidden>مفيش أصناف معروضة في القسم ده دلوقتي.<button id="empty-request-button" class="request-link" type="button">اكتب طلبك الخاص ←</button></div>
+            </section>
+
+            <section class="tracking-section" id="tracking-section">
+              <div class="section-heading tracking-heading"><div><span class="section-kicker">خليك متابع</span><h2>طلبك فين؟</h2></div><span class="live-indicator"><i></i> تحديث مباشر</span></div>
+              <div id="customer-tracking"></div>
+            </section>
+          </div>
+
+          <aside class="cart-panel" id="cart-panel">
+            <div class="cart-title"><div><span class="section-kicker">طلبك على مزاجك</span><h2>سلتك <span id="cart-heading-count">(٠)</span></h2></div><span class="cart-bag">▣</span></div>
+            <div id="cart-items" class="cart-items"></div>
+            <div id="cart-empty" class="cart-empty"><span>🛍️</span><b>لسه مفيش حاجة هنا</b><small>ضيف صنفًا أو اكتب طلبًا خاصًا</small></div>
+            <div class="cart-summary" id="cart-summary" hidden>
+              <div><span>قيمة الطلب</span><b id="cart-subtotal">٠ ج.م</b></div>
+              <div><span>التوصيل</span><b id="cart-delivery">٢٥ ج.م</b></div>
+              <div class="total-line"><span>الإجمالي</span><b id="cart-total">٠ ج.م</b></div>
+            </div>
+            <button class="checkout-button" id="checkout-button" disabled>كمّل طلبك <span>←</span></button>
+            <button class="request-outside-button" id="request-outside-button" type="button">اطلب من صيدلية أو سوق أو سوبر ماركت</button>
+            <div class="secure-note"><span>♧</span> تجربة آمنة — الدفع عند الاستلام</div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="courier-view" class="view operations-view" hidden>
+        <div class="ops-heading"><div><span class="section-kicker">أهلاً يا كابتن</span><h1>مشاويرك النهارده<span class="heading-period">.</span></h1><p>بيانات التوصيل فقط؛ محتويات الطلب لا تظهر للمندوب.</p></div><div class="courier-profile"><span class="courier-avatar">🛵</span><span><b id="courier-name">المندوب</b><small id="courier-duty-label"><i class="online-dot"></i> غير متاح</small></span><button class="duty-button" id="courier-duty-toggle">بدء العمل</button></div></div>
+        <div class="ops-stats" id="courier-stats"></div>
+        <div class="ops-section-head"><div><span class="section-kicker">الطلبات المسندة إليك</span><h2>المشاوير الحالية</h2></div><span class="live-indicator"><i></i> مباشر</span></div>
+        <div id="courier-orders" class="courier-orders"></div>
+        <div id="courier-completed-wrap" class="completed-wrap"><div class="ops-section-head"><div><span class="section-kicker">شغل يفرّح</span><h2>وصلتهم بالسلامة</h2></div></div><div id="courier-completed" class="completed-list"></div></div>
+      </section>
+
+      <section id="admin-view" class="view operations-view" hidden>
+        <div class="ops-heading"><div><span class="section-kicker">مركز التحكم</span><h1>صباح الخير، مديرنا<span class="heading-period">.</span></h1><p>إليك ملخص حركة شبيك لبيك اليوم.</p></div><div class="date-pill"><span>◷</span><span><small>تاريخ اليوم</small><b id="today-label"></b></span></div></div>
+        <div class="ops-stats" id="admin-stats"></div>
+        <div class="admin-grid">
+          <section class="admin-orders-card">
+            <div class="ops-section-head"><div><span class="section-kicker">تابع كل طلب</span><h2>إدارة الطلبات</h2></div><span class="orders-count" id="admin-orders-count"></span></div>
+            <div class="admin-order-list" id="admin-orders"></div>
+          </section>
+          <section class="add-product-card">
+            <div class="add-product-heading"><span class="add-icon">＋</span><div><span class="section-kicker">حدّث المنيو</span><h2>إضافة صنف</h2></div></div>
+            <form id="add-product-form" class="add-product-form">
+              <label>اسم الصنف<input name="name" required minlength="2" maxlength="60" placeholder="مثال: برجر مشروم"></label>
+              <div class="form-row"><label>السعر (ج.م)<input name="price" type="number" required min="1" max="10000" step="1" placeholder="١٥٠"></label><label>التصنيف<select name="category"><option>مطاعم</option><option>صيدليات</option><option>سوبر ماركت</option><option>السوق</option><option>مشروبات</option><option>طلبات أخرى</option></select></label></div>
+              <button type="submit" class="primary-button">أضف للمنيو <span>＋</span></button>
+            </form>
+            <div class="admin-note"><span>✦</span><span>تُحفظ الأصناف في قاعدة بيانات المشروع.</span></div>
+          </section>
+          <section class="add-product-card courier-admin-card">
+            <div class="add-product-heading"><span class="add-icon">🛵</span><div><span class="section-kicker">إدارة حسابات التوصيل</span><h2>إضافة مندوب</h2></div></div>
+            <form id="add-courier-form" class="add-product-form">
+              <label>اسم المندوب<input name="name" required minlength="2" maxlength="100" placeholder="اسم المندوب"></label>
+              <label>البريد الإلكتروني<input name="email" type="email" required placeholder="courier@example.com"></label>
+              <label>رقم الهاتف<input name="phone" type="tel" required minlength="7" maxlength="25" placeholder="01xxxxxxxxx"></label>
+              <label>كلمة مرور مؤقتة<div class="password-input-wrap"><input id="add-courier-password" name="password" type="password" required minlength="10" autocomplete="new-password" placeholder="١٠ أحرف على الأقل"><button id="toggle-add-courier-password" class="password-visibility-toggle" type="button" aria-label="إظهار كلمة المرور" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle><path class="eye-slash" d="m4 4 16 16"></path></svg></button></div></label>
+              <button type="submit" class="primary-button">إنشاء حساب المندوب <span>＋</span></button>
+            </form>
+            <div class="admin-note"><span>✦</span><span>المندوب الجديد يبدأ غير متاح حتى يسجل الدخول ويبدأ العمل.</span></div>
+          </section>
+          <section class="add-product-card courier-applications-card">
+            <div class="add-product-heading"><span class="add-icon">✉</span><div><span class="section-kicker">طلبات الانضمام</span><h2>طلبات المندوبين</h2></div><span class="orders-count" id="courier-applications-count"></span></div>
+            <div id="courier-applications" class="courier-application-list"></div>
+            <div class="admin-note"><span>🔒</span><span>كلمات المرور لا تظهر للإدارة؛ تُحفظ مشفّرة وتُستخدم لإنشاء الحساب بعد الموافقة.</span></div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer"><a class="brand footer-brand" href="#top"><span class="brand-mark">ش</span><span class="brand-copy"><strong>شبيك لبيك</strong><small>طلبك علينا</small></span></a><span>احتياجاتك لحد عندك. <b>© ٢٠٢٦</b></span><span class="demo-label"><i></i> نسخة تجريبية</span></footer>
+
+    <dialog id="auth-dialog" class="checkout-dialog auth-dialog">
+      <form id="auth-form" method="dialog" autocomplete="on">
+        <div class="dialog-heading"><div><span class="section-kicker">حسابك في شبيك لبيك</span><h2 id="auth-title">سجّل دخولك</h2></div><button type="button" class="dialog-close" id="auth-close" aria-label="إغلاق">×</button></div>
+        <p class="dialog-description" id="auth-description">لو أول مرة تستخدم التطبيق، اختر «إنشاء حساب عميل جديد» وسجّل بياناتك ورقم هاتف مصريًا صحيحًا.</p>
+        <div class="auth-fields">
+          <label>نوع الحساب<select id="auth-role" name="role"><option value="CUSTOMER">عميل</option><option value="COURIER">مندوب توصيل</option><option value="ADMIN">الإدارة</option></select></label>
+          <section id="social-login-options" class="social-login-options" hidden aria-label="تسجيل دخول اجتماعي">
+            <p>أو تابع باستخدام</p>
+            <div id="google-signin" class="social-provider-button"></div>
+            <div id="appleid-signin" class="social-provider-button" data-color="black" data-border="true" data-type="continue"></div>
+            <small id="social-auth-message" role="status" aria-live="polite"></small>
+          </section>
+          <div id="auth-name-fields" hidden><label>الاسم<input name="name" autocomplete="name" minlength="2" maxlength="100" placeholder="اسمك بالكامل"></label><label>رقم الهاتف <small>(لاستعادة الحساب عبر SMS)</small><input name="phone" type="tel" autocomplete="tel" minlength="7" maxlength="25" required placeholder="01xxxxxxxxx"></label></div>
+          <label><span id="auth-identifier-label">البريد الإلكتروني أو رقم الهاتف</span><input id="auth-identifier" name="email" type="text" autocomplete="username" required placeholder="البريد الإلكتروني أو 01xxxxxxxxx"></label>
+          <div class="auth-password-field"><label for="auth-password">كلمة المرور</label><div class="password-input-wrap"><input id="auth-password" name="password" type="password" autocomplete="current-password" maxlength="128" required placeholder="أدخل كلمة المرور"><button id="toggle-password-visibility" class="password-visibility-toggle" type="button" aria-label="إظهار كلمة المرور" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle><path class="eye-slash" d="m4 4 16 16"></path></svg></button></div></div>
+        </div>
+        <label class="remember-login"><input id="remember-login" type="checkbox"> تذكر البريد أو الهاتف على هذا الجهاز</label>
+        <small class="password-save-note">يمكنك حفظ كلمة المرور بأمان من مدير كلمات المرور في المتصفح؛ التطبيق لا يخزنها كنص.</small>
+        <p id="auth-message" class="auth-message" role="status" aria-live="polite"></p>
+        <section id="courier-application-view" class="courier-application-view" hidden>
+          <p class="dialog-description">أرسل طلبك للإدارة. بعد الموافقة، سجّل الدخول بالبريد أو رقم الهاتف وكلمة المرور التي اخترتها.</p>
+          <label>الاسم<input id="courier-application-name" type="text" autocomplete="name" minlength="2" maxlength="100" required placeholder="اسمك بالكامل"></label>
+          <label>البريد الإلكتروني<input id="courier-application-email" type="email" autocomplete="email" maxlength="254" required placeholder="name@example.com"></label>
+          <label>رقم الهاتف<input id="courier-application-phone" type="tel" autocomplete="tel" minlength="7" maxlength="25" required placeholder="01xxxxxxxxx"></label>
+          <label>كلمة المرور التي ستستخدمها<div class="password-input-wrap"><input id="courier-application-password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required placeholder="١٠ أحرف على الأقل"><button id="toggle-courier-application-password" class="password-visibility-toggle" type="button" aria-label="إظهار كلمة المرور" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle><path class="eye-slash" d="m4 4 16 16"></path></svg></button></div></label>
+          <p id="courier-application-message" class="auth-message" role="status" aria-live="polite"></p>
+          <button class="checkout-button recovery-button" id="courier-application-submit" type="button">إرسال طلب الانضمام</button>
+          <button class="auth-register-toggle" id="courier-application-back" type="button">العودة لتسجيل الدخول</button>
+        </section>
+        <button class="checkout-button dialog-submit" id="auth-submit" type="submit">تسجيل الدخول <span>←</span></button>
+        <button class="auth-register-toggle" id="forgot-password-toggle" type="button">نسيت كلمة المرور؟ استعادة عبر SMS</button>
+        <button class="auth-register-toggle" id="auth-register-toggle" type="button">إنشاء حساب عميل جديد</button>
+        <button class="auth-register-toggle" id="courier-application-toggle" type="button" hidden>طلب الانضمام كمندوب</button>
+        <section id="password-recovery-view" class="password-recovery-view" hidden>
+          <p class="dialog-description">أدخل البريد الإلكتروني أو رقم الهاتف المسجل؛ سنرسل كود الاستعادة برسالة SMS إلى رقم الحساب.</p>
+          <label>البريد الإلكتروني أو رقم الهاتف<input id="recovery-identifier" type="text" autocomplete="username" required placeholder="البريد أو 01xxxxxxxxx"></label>
+          <button class="checkout-button recovery-button" id="recovery-send-code" type="button">إرسال كود SMS</button>
+          <div id="recovery-code-fields" class="recovery-code-fields" hidden>
+            <label>كود SMS<input id="recovery-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{4,10}" maxlength="10" required placeholder="أدخل الكود"></label>
+            <label>كلمة المرور الجديدة<div class="password-input-wrap"><input id="recovery-new-password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required placeholder="١٠ أحرف على الأقل"><button id="toggle-recovery-password" class="password-visibility-toggle" type="button" aria-label="إظهار كلمة المرور" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle><path class="eye-slash" d="m4 4 16 16"></path></svg></button></div></label>
+            <button class="checkout-button recovery-button" id="recovery-complete" type="button">تحديث كلمة المرور</button>
+          </div>
+          <p id="recovery-message" class="auth-message" role="status" aria-live="polite"></p>
+          <button class="auth-register-toggle" id="recovery-back" type="button">العودة لتسجيل الدخول</button>
+        </section>
+      </form>
+    </dialog>
+
+    <dialog id="checkout-dialog" class="checkout-dialog">
+      <form id="checkout-form" method="dialog">
+        <div class="dialog-heading"><div><span class="section-kicker">خطوة أخيرة</span><h2>هنوصّله ونجيبه منين؟</h2></div><button type="button" class="dialog-close" id="close-dialog" aria-label="إغلاق">×</button></div>
+        <p class="dialog-description">اكتب عنوانك وهنكون عندك على طول.</p>
+        <div class="checkout-fields">
+          <label class="checkout-wide">نوع الطلب<select name="requestCategory" id="request-category"><option value="">من الأصناف المعروضة فقط</option><option value="RESTAURANT">مطاعم</option><option value="PHARMACY">صيدلية</option><option value="SUPERMARKET">سوبر ماركت</option><option value="MARKET">السوق</option><option value="DRINKS">مشروبات</option><option value="OTHER">طلب عام</option></select></label>
+          <label class="checkout-wide">تفاصيل طلبك الخاص <small id="request-details-hint">(مطلوب للطلب الخاص)</small><textarea name="requestDetails" id="request-details" maxlength="1000" placeholder="اكتب الأصناف أو المطلوب بوضوح"></textarea></label>
+          <small class="privacy-note checkout-wide">تفاصيل الطلب بينك وبين الإدارة؛ المندوب يرى بيانات التوصيل دون المحتوى.</small>
+          <label>الاسم<input name="recipientName" required minlength="2" placeholder="اسمك بالكامل"></label>
+          <label>رقم الموبايل<input name="phone" type="tel" required minlength="7" placeholder="01xxxxxxxxx"></label>
+          <label>المدينة<input name="city" required value="الإسكندرية" placeholder="الإسكندرية"></label>
+          <label>المنطقة<input name="area" required placeholder="مثال: العامرية"></label>
+          <label>الشارع<input name="street" required placeholder="اسم الشارع"></label>
+          <label>رقم العمارة / الدور<input name="building" required placeholder="عمارة ١٢، الدور ٣"></label>
+          <label>علامة مميزة <small>(اختياري)</small><input name="details" placeholder="بجوار ..."></label>
+        </div>
+        <div class="dialog-total"><span id="dialog-total-label">الإجمالي عند الاستلام</span><b id="dialog-total">٠ ج.م</b></div>
+        <button class="checkout-button dialog-submit" type="submit"><b id="checkout-submit-label">أكد الطلب</b><span>←</span></button>
+        <small class="demo-disclaimer">الطلب الخاص يسعّره فريق الإدارة قبل التأكيد. استخدم بيانات تجريبية فقط.</small>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

@@ -140,13 +140,13 @@ adminRouter.post("/courier-applications/:id/reject", async (req: AuthenticatedRe
 adminRouter.get("/dashboard", async (_req, res, next) => {
   try {
     const [ordersByStatus, sales, productCount, lowStock] = await prisma.$transaction([
-      prisma.order.groupBy({ by: ["status"], _count: { _all: true } }),
+      prisma.order.groupBy({ by: ["status"], orderBy: { status: "asc" }, _count: { _all: true } }),
       prisma.order.aggregate({ where: { status: OrderStatus.DELIVERED, paymentStatus: "PAID" }, _sum: { total: true } }),
       prisma.product.count({ where: { active: true } }),
       prisma.product.count({ where: { active: true, stock: { lte: 5 } } })
     ]);
     res.json({
-      ordersByStatus: ordersByStatus.map((entry) => ({ status: entry.status, count: entry._count._all })),
+      ordersByStatus: ordersByStatus.map((entry) => ({ status: entry.status, count: (entry._count as any)?._all ?? 0 })),
       deliveredPaidSales: sales._sum.total ?? new Prisma.Decimal(0),
       activeProducts: productCount,
       lowStockProducts: lowStock
@@ -232,7 +232,7 @@ adminRouter.post("/orders/:id/assign", async (req, res, next) => {
       const courier = await tx.user.findUnique({ where: { id: input.data.courierId }, select: { id: true, role: true, isOnDuty: true } });
       const order = await tx.order.findUnique({ where: { id: orderId.data } });
       if (!courier || courier.role !== Role.COURIER) throw new Error("COURIER_NOT_FOUND");
-      if (!order || ![OrderStatus.CONFIRMED, OrderStatus.PREPARING].includes(order.status)) throw new Error("ORDER_NOT_ASSIGNABLE");
+      if (!order || ![OrderStatus.CONFIRMED, OrderStatus.PREPARING].includes(order.status as any)) throw new Error("ORDER_NOT_ASSIGNABLE");
       if (await tx.delivery.findUnique({ where: { orderId: order.id } })) throw new Error("ORDER_ALREADY_ASSIGNED");
       const activeAssignments = await tx.delivery.count({
         where: {
@@ -291,7 +291,7 @@ adminRouter.patch("/orders/:id/status", async (req: AuthenticatedRequest, res, n
       if (!current) throw new Error("ORDER_NOT_FOUND");
       if (!transitions[current.status]?.includes(input.data.status)) throw new Error("INVALID_TRANSITION");
       if (current.requestCategory && !current.quotedAt && input.data.status === OrderStatus.CONFIRMED) throw new Error("QUOTE_REQUIRED");
-      if ([OrderStatus.READY_FOR_PICKUP, OrderStatus.PICKED_UP, OrderStatus.DELIVERED].includes(input.data.status) && !current.delivery) {
+       {if ([OrderStatus.READY_FOR_PICKUP, OrderStatus.PICKED_UP, OrderStatus.DELIVERED].includes(input.data.status as any) && !current.delivery) {
         throw new Error("DELIVERY_NOT_ASSIGNED");
       }
       const changed = await tx.order.updateMany({

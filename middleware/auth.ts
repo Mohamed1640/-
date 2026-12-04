@@ -24,7 +24,7 @@ export async function authenticate(req: AuthenticatedRequest, res: Response, nex
     return;
   }
 
-  let payload: ReturnType<typeof jwt.verify>;
+let payload: jwt.JwtPayload | string;
   try {
     payload = jwt.verify(token, jwtSecret());
   } catch {
